@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packing List</title>
+<style>
+body { font-family: -apple-system, system-ui; margin: 16px; }
+h1 { margin: 0 0 12px; }
+form { display: flex; gap: 8px; margin: 12px 0; }
+input { flex: 1; padding: 10px; font-size: 16px; }
+button { padding: 10px 12px; font-size: 16px; }
+ul { list-style: none; padding: 0; }
+li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eee; }
+.name { flex: 1; }
+.delete { background: #f2f2f2; border: 0; border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Packing List</h1>
+
+<form id="addForm">
+<input id="itemInput" placeholder="Add item (e.g., chargers)" autocomplete="off" />
+<button type="submit">Add</button>
+</form>
+
+<ul id="list"></ul>
+
+<script>
+const KEY = "packing_list_items_v1";
+const listEl = document.getElementById("list");
+const formEl = document.getElementById("addForm");
+const inputEl = document.getElementById("itemInput");
+
+function loadItems() {
+  try { return JSON.parse(localStorage.getItem(KEY)) ?? []; }
+  catch { return []; }
+}
+
+function saveItems(items) {
+  localStorage.setItem(KEY, JSON.stringify(items));
+}
+
+function render() {
+  const items = loadItems();
+  listEl.innerHTML = "";
+  items.forEach((item, idx) => {
+    const li = document.createElement("li");
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = item.done;
+    checkbox.addEventListener("change", () => {
+      const updated = loadItems();
+      updated[idx].done = checkbox.checked;
+      saveItems(updated);
+      render();
+    });
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = item.text;
+    if (item.done) name.style.textDecoration = "line-through";
+
+    const del = document.createElement("button");
+    del.className = "delete";
+    del.textContent = "Delete";
+    del.addEventListener("click", () => {
+      const updated = loadItems().filter((_, i) => i !== idx);
+      saveItems(updated);
+      render();
+    });
+
+    li.appendChild(checkbox);
+    li.appendChild(name);
+    li.appendChild(del);
+    listEl.appendChild(li);
+  });
+}
+
+formEl.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = inputEl.value.trim();
+  if (!text) return;
+  const items = loadItems();
+  items.unshift({ text, done: false });
+  saveItems(items);
+  inputEl.value = "";
+  render();
+});
+
+render();
+</script>
+
+</body>
+</html>
